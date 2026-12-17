@@ -1,0 +1,9 @@
+.idea/
+*.exe
+/terraform-provider-kapu
+/dist/
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+crash.log
