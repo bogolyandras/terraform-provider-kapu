@@ -45,3 +45,7 @@ go test ./...
 ```
 
 To try a local build, point a `dev_overrides` block in `~/.terraformrc` at the directory containing the built binary. Releases are made with GoReleaser when a `v*` tag is pushed (needs `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` repository secrets).
+
+## License
+
+[MIT](LICENSE)
