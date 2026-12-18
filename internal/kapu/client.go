@@ -195,21 +195,42 @@ func (c *Client) DeleteClient(ctx context.Context, id string) error {
 type Role struct {
 	Name   string   `json:"name"`
 	Scopes []string `json:"scopes"`
+	Groups []string `json:"groups"`
 }
 
-// Resource is a protected resource (an API) with scopes and roles.
+// Resource is a protected resource (an API) with scopes, groups and roles.
 type Resource struct {
 	ID        string   `json:"id,omitempty"`
 	Name      string   `json:"name,omitempty"`
 	Audience  string   `json:"audience"`
 	Builtin   bool     `json:"builtin,omitempty"`
 	Scopes    []string `json:"scopes"`
+	Groups    []string `json:"groups"`
 	Roles     []Role   `json:"roles"`
 	CreatedAt string   `json:"created_at,omitempty"`
 }
 
+// PutResource creates or replaces a resource. The body is the whole desired state: groups and
+// role groups are always sent (as [] when empty), because omitting them clears them on the server.
 func (c *Client) PutResource(ctx context.Context, id string, in Resource) (*Resource, error) {
 	in.ID, in.CreatedAt, in.Builtin = "", "", false
+	if in.Scopes == nil {
+		in.Scopes = []string{}
+	}
+	if in.Groups == nil {
+		in.Groups = []string{}
+	}
+	roles := make([]Role, len(in.Roles))
+	for i, ro := range in.Roles {
+		if ro.Scopes == nil {
+			ro.Scopes = []string{}
+		}
+		if ro.Groups == nil {
+			ro.Groups = []string{}
+		}
+		roles[i] = ro
+	}
+	in.Roles = roles
 	out := &Resource{}
 	if _, err := c.do(ctx, http.MethodPut, "/resources/"+url.PathEscape(id), in, out); err != nil {
 		return nil, err

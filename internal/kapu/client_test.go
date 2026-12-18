@@ -76,3 +76,36 @@ func TestBadCredentials(t *testing.T) {
 		t.Fatal("expected an error")
 	}
 }
+
+func TestPutResourceAlwaysSendsGroups(t *testing.T) {
+	var got map[string]any
+	mux := http.NewServeMux()
+	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"access_token":"tok","expires_in":600}`))
+	})
+	mux.HandleFunc("/admin/api/v1/resources/fa", func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		// An older server answers without any groups fields.
+		_, _ = w.Write([]byte(`{"id":"fa","name":"fa","audience":"https://a","scopes":["fa:login"],"roles":[{"name":"member","scopes":["fa:login"]}]}`))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	c := New(srv.URL, "", "terraform", "s", nil)
+
+	out, err := c.PutResource(context.Background(), "fa", Resource{Audience: "https://a", Roles: []Role{{Name: "member"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g, ok := got["groups"].([]any); !ok || len(g) != 0 {
+		t.Fatalf("groups must be sent as [], got %#v", got["groups"])
+	}
+	role := got["roles"].([]any)[0].(map[string]any)
+	for _, k := range []string{"scopes", "groups"} {
+		if l, ok := role[k].([]any); !ok || len(l) != 0 {
+			t.Fatalf("role %s must be sent as [], got %#v", k, role[k])
+		}
+	}
+	if len(out.Groups) != 0 || len(out.Roles[0].Groups) != 0 {
+		t.Fatalf("absent groups should decode as empty: %+v", out)
+	}
+}

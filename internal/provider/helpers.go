@@ -47,4 +47,5 @@ func clientFrom(data any, diags *diag.Diagnostics) *kapu.Client {
 var roleAttrTypes = map[string]attr.Type{
 	"name":   types.StringType,
 	"scopes": types.SetType{ElemType: types.StringType},
+	"groups": types.SetType{ElemType: types.StringType},
 }
